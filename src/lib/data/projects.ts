@@ -135,6 +135,35 @@ export const projects: Project[] = [
     github: "https://github.com/xcyraxx/picoBoard",
     year: "2026",
   },
+  {
+    slug: "droidsieve",
+    title: "DroidSieve",
+    category: "Android Security",
+    tagline:
+      "Offline Android APK attack surface analyzer and evidence-driven Frida hook generator.",
+    description:
+      "Performs offline static analysis across Android manifests, IPC surfaces, DEX bytecode, and network security configs via Androguard, then emits a tailored Frida hooks.js containing only instrumentation backed by verified invocation evidence.",
+    problem:
+      "Standard APK scanners dump noisy checklists and generic Frida bypass scripts regardless of what the app actually invokes. Separating bundled SDK classes from real call sites is tedious during manual Android security assessments.",
+    approach:
+      "DroidSieve validates archive integrity against ZipSlip, parses binary AXML manifests and network_security_config.xml, and walks DEX method cross-references (get_xref_from) in Androguard to distinguish library_present indicators from invocation_evidence. Verified targets—OkHttp CertificatePinner, Conscrypt TrustManagerImpl, and WebView.addJavascriptInterface—drive template selection into an observation-only hooks.js alongside JSON and Markdown reports.",
+    highlights: [
+      "Offline manifest, IPC, deep-link, and network_security_config.xml audit without an emulator or device",
+      "DEX xref verification separating library_present from invocation_evidence across TLS pinning, root checks, and WebView sinks",
+      "Evidence-driven Frida hooks.js generation (Frida 16.x/17.x) defaulting to observation-only with argument redaction",
+      "Masked secret, endpoint, and cloud resource extraction with rich terminal, report.json, and report.md outputs",
+    ],
+    stack: ["Python", "Androguard", "Frida", "Pydantic", "Typer"],
+    metrics: [
+      { label: "Analysis", value: "Offline" },
+      { label: "Engine", value: "Androguard" },
+      { label: "Hooks", value: "Frida 16/17" },
+      { label: "Tests", value: "13 Passing" },
+    ],
+    contribution:
+      "Designed and built the static analysis pipeline, DEX cross-reference scanner, evidence-driven Frida template generator, CLI, and synthetic APK test suite.",
+    year: "2026",
+  },
 ];
 
 export function getProject(slug: string): Project | undefined {
