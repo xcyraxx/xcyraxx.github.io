@@ -36,8 +36,11 @@ export function Reveal({
       rafId = 0;
       if (done) return;
       const rect = el.getBoundingClientRect();
-      // Reveal if in viewport OR already scrolled past above the viewport.
-      if (rect.top <= window.innerHeight - 16) {
+      const atBottom =
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 24;
+      // Reveal when ~10% inside bottom edge OR when page is scrolled to bottom.
+      if (rect.top <= window.innerHeight * 0.9 || (atBottom && rect.top <= window.innerHeight)) {
         reveal();
       }
     };
@@ -58,7 +61,7 @@ export function Reveal({
             }
           }
         },
-        { threshold: 0.01, rootMargin: "0px 0px -16px 0px" }
+        { threshold: 0.01, rootMargin: "0px 0px -10% 0px" }
       );
       obs.observe(el);
     } else {

@@ -140,7 +140,7 @@ html.theme-transition *::after {
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 12px, 0);
+    transform: translate3d(0, 18px, 0);
   }
   to {
     opacity: 1;
@@ -148,8 +148,24 @@ html.theme-transition *::after {
   }
 }
 .animate-rise {
-  animation: rise-in var(--dur-slow) var(--ease-out) both;
-  animation-delay: calc(var(--d, 0) * 70ms);
+  animation: rise-in 560ms var(--ease-out) both;
+  animation-delay: calc(var(--d, 0) * 85ms);
+}
+
+/* SVG hairline stroke draw-in for Hero drafting reticle */
+@keyframes stroke-draw {
+  from {
+    stroke-dashoffset: var(--dash, 1000);
+    opacity: 0;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.geo-draw {
+  stroke-dasharray: var(--dash, 1000);
+  animation: stroke-draw 850ms var(--ease-out) both;
+  animation-delay: calc(var(--d, 0) * 120ms);
 }
 
 /* ------------------------------------------------------------------ */
@@ -157,13 +173,37 @@ html.theme-transition *::after {
 /* ------------------------------------------------------------------ */
 .reveal {
   opacity: 0;
-  transform: translate3d(0, 12px, 0);
+  transform: translate3d(0, 20px, 0);
   transition:
-    opacity var(--dur-slow) var(--ease-out),
-    transform var(--dur-slow) var(--ease-out);
+    opacity 540ms var(--ease-out),
+    transform 540ms var(--ease-out);
 }
 
 .reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.reveal-rule {
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 650ms var(--ease-out);
+}
+
+.reveal.is-visible .reveal-rule {
+  transform: scaleX(1);
+}
+
+.reveal-item {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition:
+    opacity 520ms var(--ease-out),
+    transform 520ms var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 85ms);
+}
+
+.reveal.is-visible .reveal-item {
   opacity: 1;
   transform: none;
 }
@@ -173,9 +213,13 @@ html.theme-transition *::after {
     scroll-behavior: auto;
   }
   .reveal,
-  .animate-rise {
+  .reveal-item,
+  .reveal-rule,
+  .animate-rise,
+  .geo-draw {
     opacity: 1 !important;
     transform: none !important;
+    stroke-dashoffset: 0 !important;
     transition: none !important;
     animation: none !important;
   }
@@ -188,20 +232,31 @@ html.theme-transition *::after {
   }
 }
 
-/* Slow ambient rotation for a couple of geometric elements only. */
+/* Slow ambient rotation for hero geometric reticle. */
 @keyframes spin-slow {
   to {
     transform: rotate(360deg);
   }
 }
+@keyframes spin-slow-reverse {
+  to {
+    transform: rotate(-360deg);
+  }
+}
 .geo-slow {
   transform-box: fill-box;
   transform-origin: center;
-  animation: spin-slow 120s linear infinite;
+  animation: spin-slow 36s linear infinite;
+}
+.geo-slow-reverse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spin-slow-reverse 54s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .geo-slow {
+  .geo-slow,
+  .geo-slow-reverse {
     animation: none;
   }
 }

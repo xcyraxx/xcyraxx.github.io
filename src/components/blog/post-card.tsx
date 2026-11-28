@@ -5,7 +5,7 @@ export function PostCard({ post }: { post: BlogPost }) {
   return (
     <Link
       href={`/blog/${post.slug}`}
-      className="group grid gap-1.5 border-b border-line/60 py-6 transition-colors last:border-none"
+      className="group relative grid gap-1.5 border-b border-line/60 py-6 pl-0 transition-[border-color,padding] duration-300 ease-[var(--ease-out)] last:border-none before:pointer-events-none before:absolute before:inset-x-0 before:-bottom-px before:h-px before:origin-left before:scale-x-0 before:bg-accent/70 before:transition-transform before:duration-300 before:ease-[var(--ease-out)] hover:pl-3 hover:before:scale-x-100 active:before:scale-x-100"
     >
       <div className="flex flex-wrap items-center gap-x-2 font-mono text-[11px] text-fg2">
         {post.draft ? (
@@ -22,11 +22,13 @@ export function PostCard({ post }: { post: BlogPost }) {
         <span>{post.readingTime}</span>
       </div>
 
-      <h3 className="flex items-start justify-between gap-4 text-[17px] font-medium leading-snug tracking-tight text-fg transition-colors group-hover:text-accent sm:text-lg">
-        {post.title}
+      <h3 className="flex items-start justify-between gap-4 text-[17px] font-medium leading-snug tracking-tight text-fg sm:text-lg">
+        <span className="transition-colors duration-300 ease-[var(--ease-out)] group-hover:text-accent">
+          {post.title}
+        </span>
         <span
           aria-hidden="true"
-          className="mt-0.5 shrink-0 font-mono text-fg2 transition-transform duration-300 group-hover:translate-x-1 group-hover:text-accent"
+          className="mt-0.5 shrink-0 font-mono text-fg2 transition-[color,transform] duration-300 ease-[var(--ease-out)] group-hover:translate-x-2 group-hover:text-accent"
         >
           →</span>
       </h3>

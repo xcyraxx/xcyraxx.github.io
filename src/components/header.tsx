@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, Moon, Sun, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { GithubIcon, LinkedinIcon } from "@/components/brand-icons";
 import { LogoMark } from "@/components/logo-mark";
 import { useTheme } from "@/components/theme-provider";
@@ -21,6 +21,45 @@ export function Header() {
   const [openPath, setOpenPath] = useState<string | null>(null);
   const open = openPath === pathname;
 
+  const navRef = useRef<HTMLElement>(null);
+  const linkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const [indicator, setIndicator] = useState<{
+    left: number;
+    width: number;
+    ready: boolean;
+  }>({ left: 0, width: 0, ready: false });
+
+  const syncIndicator = useCallback(() => {
+    const activeItem = nav.find((item) => isActive(pathname, item.href));
+    const navEl = navRef.current;
+    const linkEl = activeItem ? linkRefs.current[activeItem.href] : null;
+    if (!navEl || !linkEl) {
+      setIndicator((prev) => (prev.ready ? { ...prev, width: 0 } : prev));
+      return;
+    }
+    const navRect = navEl.getBoundingClientRect();
+    const linkRect = linkEl.getBoundingClientRect();
+    setIndicator({
+      left: linkRect.left - navRect.left,
+      width: linkRect.width,
+      ready: true,
+    });
+  }, [pathname]);
+
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(syncIndicator);
+    const navEl = navRef.current;
+    const ro =
+      navEl && typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => syncIndicator())
+        : null;
+    if (navEl && ro) ro.observe(navEl);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      ro?.disconnect();
+    };
+  }, [syncIndicator]);
+
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -31,7 +70,7 @@ export function Header() {
   }, [open]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line/70 bg-bg/95">
+    <header className="sticky top-0 z-40 border-b border-line/70 bg-bg/95 backdrop-blur-[2px]">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
         {/* Left · wordmark */}
         <Link
@@ -39,7 +78,7 @@ export function Header() {
           className="group flex items-center gap-2.5"
           aria-label="XCYRAXX home"
         >
-          <LogoMark className="h-5 w-5 transition-transform duration-500 group-hover:rotate-90" />
+          <LogoMark className="h-5 w-5 transition-transform duration-500 ease-[var(--ease-out)] group-hover:rotate-90" />
           <span className="font-mono text-[13px] font-medium tracking-[0.28em]">
             {site.name}
           </span>
@@ -47,8 +86,9 @@ export function Header() {
 
         {/* Center · nav (desktop) */}
         <nav
+          ref={navRef}
           aria-label="Primary"
-          className="hidden items-center gap-7 md:flex"
+          className="relative hidden items-center gap-7 md:flex"
         >
           {nav.map((item) => {
             const active = isActive(pathname, item.href);
@@ -56,11 +96,18 @@ export function Header() {
               <Link
                 key={item.href}
                 href={item.href}
+                ref={(el) => {
+                  linkRefs.current[item.href] = el;
+                }}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative text-[13px] transition-colors",
+                  "relative text-[13px] transition-colors duration-200",
                   active
-                    ? "font-medium text-fg after:absolute after:inset-x-0 after:-bottom-[22px] after:h-[1.5px] after:bg-accent"
+                    ? cn(
+                        "font-medium text-fg",
+                        !indicator.ready &&
+                          "after:absolute after:inset-x-0 after:-bottom-[22px] after:h-[1.5px] after:bg-accent"
+                      )
                     : "text-fg2 hover:text-fg"
                 )}
               >
@@ -68,6 +115,16 @@ export function Header() {
               </Link>
             );
           })}
+          {indicator.ready && indicator.width > 0 && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-[22px] left-0 h-[1.5px] bg-accent transition-[transform,width] duration-300 ease-[var(--ease-out)] will-change-transform"
+              style={{
+                width: `${indicator.width}px`,
+                transform: `translate3d(${indicator.left}px, 0, 0)`,
+              }}
+            />
+          )}
         </nav>
 
         {/* Right · socials + theme */}
@@ -99,13 +156,30 @@ export function Header() {
             aria-label={
               theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
             }
-            className="flex h-11 w-11 items-center justify-center rounded text-fg2 transition-colors hover:text-fg"
+            className="flex h-11 w-11 items-center justify-center rounded text-fg2 transition-colors hover:text-fg active:scale-95"
           >
-            {theme === "dark" ? (
-              <Sun className="h-[18px] w-[18px]" strokeWidth={1.6} />
-            ) : (
-              <Moon className="h-[18px] w-[18px]" strokeWidth={1.6} />
-            )}
+            <span className="relative h-[18px] w-[18px]">
+              <Sun
+                className={cn(
+                  "absolute inset-0 h-[18px] w-[18px] transition-[opacity,transform] duration-300 ease-[var(--ease-out)]",
+                  theme === "dark"
+                    ? "rotate-0 scale-100 opacity-100"
+                    : "-rotate-45 scale-75 opacity-0"
+                )}
+                strokeWidth={1.6}
+                aria-hidden="true"
+              />
+              <Moon
+                className={cn(
+                  "absolute inset-0 h-[18px] w-[18px] transition-[opacity,transform] duration-300 ease-[var(--ease-out)]",
+                  theme === "light"
+                    ? "rotate-0 scale-100 opacity-100"
+                    : "rotate-45 scale-75 opacity-0"
+                )}
+                strokeWidth={1.6}
+                aria-hidden="true"
+              />
+            </span>
           </button>
 
           <button
@@ -118,23 +192,47 @@ export function Header() {
             aria-controls="mobile-nav"
             className="flex h-11 w-11 items-center justify-center rounded text-fg2 transition-colors hover:text-fg md:hidden"
           >
-            {open ? (
-              <X className="h-5 w-5" strokeWidth={1.6} />
-            ) : (
-              <Menu className="h-5 w-5" strokeWidth={1.6} />
-            )}
+            <span className="relative h-5 w-5">
+              <X
+                className={cn(
+                  "absolute inset-0 h-5 w-5 transition-[opacity,transform] duration-200 ease-[var(--ease-out)]",
+                  open
+                    ? "rotate-0 scale-100 opacity-100"
+                    : "-rotate-45 scale-75 opacity-0"
+                )}
+                strokeWidth={1.6}
+                aria-hidden="true"
+              />
+              <Menu
+                className={cn(
+                  "absolute inset-0 h-5 w-5 transition-[opacity,transform] duration-200 ease-[var(--ease-out)]",
+                  open
+                    ? "rotate-45 scale-75 opacity-0"
+                    : "rotate-0 scale-100 opacity-100"
+                )}
+                strokeWidth={1.6}
+                aria-hidden="true"
+              />
+            </span>
           </button>
         </div>
       </div>
 
-      {/* Mobile panel */}
-      {open && (
-        <nav
-          id="mobile-nav"
-          aria-label="Mobile"
-          className="border-t border-line/70 bg-bg px-5 py-4 md:hidden"
-        >
-          <ul className="flex flex-col">
+      {/* Mobile panel — smooth grid collapse without abrupt mount/unmount */}
+      <nav
+        id="mobile-nav"
+        aria-label="Mobile"
+        aria-hidden={!open}
+        inert={open ? undefined : true}
+        className={cn(
+          "grid bg-bg transition-[grid-template-rows,opacity] duration-200 ease-[var(--ease-out)] md:hidden",
+          open
+            ? "grid-rows-[1fr] border-t border-line/70 opacity-100"
+            : "pointer-events-none grid-rows-[0fr] border-0 opacity-0"
+        )}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <ul className="flex flex-col px-5 py-4">
             {nav.map((item) => {
               const active = isActive(pathname, item.href);
               return (
@@ -151,7 +249,7 @@ export function Header() {
                     {item.label}
                     <span
                       className={cn(
-                        "font-mono text-[11px]",
+                        "font-mono text-[11px] transition-transform duration-200",
                         active ? "text-accent" : "text-fg2"
                       )}
                     >
@@ -182,8 +280,8 @@ export function Header() {
               </a>
             </li>
           </ul>
-        </nav>
-      )}
+        </div>
+      </nav>
     </header>
   );
 }

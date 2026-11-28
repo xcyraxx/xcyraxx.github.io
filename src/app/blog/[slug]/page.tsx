@@ -5,6 +5,8 @@ import { compileMDX } from "next-mdx-remote/rsc";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import rehypeHighlight from "rehype-highlight";
 import remarkGfm from "remark-gfm";
+import { ArticleToc } from "@/components/blog/article-toc";
+import { ReadingProgress } from "@/components/blog/reading-progress";
 import {
   formatDate,
   getAllPosts,
@@ -119,6 +121,8 @@ export default async function BlogArticle({ params }: Props) {
 
   return (
     <article>
+      <ReadingProgress targetId="article-body" />
+
       {/* Breadcrumb */}
       <nav
         aria-label="Breadcrumb"
@@ -173,30 +177,9 @@ export default async function BlogArticle({ params }: Props) {
       {/* Body */}
       <div className="mx-auto flex w-full max-w-6xl gap-14 px-5 pt-10 sm:px-8 lg:px-8">
         <div className="min-w-0 flex-1">
-          {toc.length > 0 && (
-            <details className="group mb-8 max-w-[680px] border-b border-line/60 pb-3 lg:hidden">
-              <summary className="flex cursor-pointer list-none items-center justify-between py-2 font-mono text-[11px] uppercase tracking-[0.18em] text-fg2 [&::-webkit-details-marker]:hidden">
-                Contents
-                <span className="text-fg2 transition-transform group-open:rotate-180">
-                  ↓
-                </span>
-              </summary>
-              <ul className="mt-2 flex flex-col gap-2 border-l border-line pl-4 pb-2">
-                {toc.map((h) => (
-                  <li key={h.id} className={h.level === 3 ? "pl-3" : undefined}>
-                    <a
-                      href={`#${h.id}`}
-                      className="text-[13px] text-fg2 transition-colors hover:text-accent"
-                    >
-                      {h.text}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
+          <ArticleToc items={toc} variant="mobile" />
 
-          <div className="animate-rise max-w-[680px]">
+          <div id="article-body" className="animate-rise max-w-[680px]">
             <div className="prose prose-fg">{content}</div>
           </div>
 
@@ -221,7 +204,7 @@ export default async function BlogArticle({ params }: Props) {
                 href={`/blog/${prevPost.slug}`}
                 className="group block"
               >
-                <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-fg2">
+                <span className="inline-block font-mono text-[11px] uppercase tracking-[0.16em] text-fg2 transition-transform duration-200 group-hover:-translate-x-0.5">
                   ← Older
                 </span>
                 <span className="mt-2 block text-[14px] text-fg2 transition-colors group-hover:text-accent">
@@ -236,7 +219,7 @@ export default async function BlogArticle({ params }: Props) {
                 href={`/blog/${nextPost.slug}`}
                 className="group block sm:text-right"
               >
-                <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-fg2">
+                <span className="inline-block font-mono text-[11px] uppercase tracking-[0.16em] text-fg2 transition-transform duration-200 group-hover:translate-x-0.5">
                   Newer →
                 </span>
                 <span className="mt-2 block text-[14px] text-fg2 transition-colors group-hover:text-accent">
@@ -249,28 +232,7 @@ export default async function BlogArticle({ params }: Props) {
           </div>
         </div>
 
-        {/* TOC */}
-        {toc.length > 0 && (
-          <aside className="hidden w-56 shrink-0 lg:block">
-            <div className="sticky top-24">
-              <h2 className="font-mono text-[11px] uppercase tracking-[0.18em] text-fg2">
-                Contents
-              </h2>
-              <ul className="mt-4 flex flex-col gap-2 border-l border-line pl-4">
-                {toc.map((h) => (
-                  <li key={h.id} className={h.level === 3 ? "pl-3" : undefined}>
-                    <a
-                      href={`#${h.id}`}
-                      className="text-[12px] text-fg2 transition-colors hover:text-accent"
-                    >
-                      {h.text}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </aside>
-        )}
+        <ArticleToc items={toc} variant="desktop" />
       </div>
 
       {/* Related */}
@@ -284,12 +246,12 @@ export default async function BlogArticle({ params }: Props) {
               <Link
                 key={p.slug}
                 href={`/blog/${p.slug}`}
-                className="group border-t border-line/60 pt-4"
+                className="group border-t border-line/60 pt-4 transition-[border-color] duration-300 hover:border-accent/55"
               >
                 <span className="font-mono text-[11px] text-fg2">
                   {p.draft ? "Draft" : formatDate(p.date!)}
                 </span>
-                <span className="mt-1.5 block text-[15px] font-medium text-fg transition-colors group-hover:text-accent">
+                <span className="mt-1.5 block text-[15px] font-medium text-fg transition-[color,transform] duration-300 group-hover:translate-x-0.5 group-hover:text-accent">
                   {p.title}
                 </span>
               </Link>

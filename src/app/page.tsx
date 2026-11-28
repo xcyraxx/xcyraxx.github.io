@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { HeroArt } from "@/components/geo-art";
 import { PostCard } from "@/components/blog/post-card";
@@ -81,25 +82,25 @@ export default function Home() {
             </p>
             <h1
               className="animate-rise mt-5 max-w-xl text-4xl font-semibold leading-[1.06] tracking-tight text-fg sm:text-5xl md:text-[3.4rem]"
-              style={{ animationDelay: "60ms" }}
+              style={{ animationDelay: "90ms" }}
             >
               Adil Jaffer Mohamed.
             </h1>
             <p
               className="animate-rise mt-6 max-w-xl text-[16px] font-medium leading-relaxed text-fg"
-              style={{ animationDelay: "150ms" }}
+              style={{ animationDelay: "180ms" }}
             >
               {siteInfo.tagline}
             </p>
             <p
               className="animate-rise mt-3 max-w-lg text-[14px] leading-relaxed text-fg2"
-              style={{ animationDelay: "210ms" }}
+              style={{ animationDelay: "260ms" }}
             >
               {siteInfo.summary}
             </p>
             <div
               className="animate-rise mt-9 flex flex-wrap items-center gap-2.5 sm:gap-4"
-              style={{ animationDelay: "280ms" }}
+              style={{ animationDelay: "340ms" }}
             >
               <Link
                 href="/projects"
@@ -134,9 +135,9 @@ export default function Home() {
 
           <div
             className="animate-rise hidden md:block"
-            style={{ animationDelay: "180ms" }}
+            style={{ animationDelay: "120ms" }}
           >
-            <HeroArt className="ml-auto w-[340px] text-muted" />
+            <HeroArt className="ml-auto w-[340px] text-fg2/70 dark:text-muted" />
           </div>
         </div>
 
@@ -152,14 +153,18 @@ export default function Home() {
             href="/projects"
             linkLabel="All case studies"
           />
+          <div className="grid gap-x-12 gap-y-10 md:grid-cols-2">
+            {projects.map((project, i) => (
+              <div
+                key={project.slug}
+                className="reveal-item h-full"
+                style={{ "--i": i } as CSSProperties}
+              >
+                <ProjectCard project={project} />
+              </div>
+            ))}
+          </div>
         </Reveal>
-        <div className="grid gap-x-12 gap-y-10 md:grid-cols-2">
-          {projects.map((project, i) => (
-            <Reveal key={project.slug} delay={i * 40} className="h-full">
-              <ProjectCard project={project} />
-            </Reveal>
-          ))}
-        </div>
       </section>
 
       {/* Selected experience — editorial 3-column strip */}
@@ -180,15 +185,20 @@ export default function Home() {
             >
               Full experience
               <ArrowRight
-                className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                className="h-3.5 w-3.5 transition-transform duration-200 ease-[var(--ease-out)] group-hover:translate-x-0.5"
                 strokeWidth={1.6}
               />
             </Link>
           </div>
 
-          <div className="grid gap-x-10 gap-y-8 border-t border-line/70 pt-7 md:grid-cols-3">
-            {selectedExperience.map((item) => (
-              <div key={item.org} className="flex flex-col">
+          <div className="reveal-rule h-px w-full bg-line/70" />
+          <div className="grid gap-x-10 gap-y-8 pt-7 md:grid-cols-3">
+            {selectedExperience.map((item, i) => (
+              <div
+                key={item.org}
+                className="reveal-item flex flex-col"
+                style={{ "--i": i } as CSSProperties}
+              >
                 <h3 className="text-[16px] font-semibold tracking-tight text-fg">
                   {item.org}
                 </h3>
@@ -213,11 +223,15 @@ export default function Home() {
               href="/blog"
               linkLabel="All articles & notes"
             />
-          </Reveal>
-          <Reveal>
             <div>
-              {writing.map((post) => (
-                <PostCard key={post.slug} post={post} />
+              {writing.map((post, i) => (
+                <div
+                  key={post.slug}
+                  className="reveal-item"
+                  style={{ "--i": i } as CSSProperties}
+                >
+                  <PostCard post={post} />
+                </div>
               ))}
             </div>
           </Reveal>
@@ -229,13 +243,14 @@ export default function Home() {
         <div className="mx-auto w-full max-w-6xl px-5 py-14 sm:px-8 md:py-16">
           <Reveal>
             <div className="grid gap-12 md:grid-cols-2">
-              <div>
+              <div className="reveal-item" style={{ "--i": 0 } as CSSProperties}>
                 <SectionHeading
                   label="CREDENTIALS"
                   href="/experience"
                   linkLabel="Full credentials"
                 />
-                <ul className="flex flex-col border-t border-line/70">
+                <div className="reveal-rule h-px w-full bg-line/70" />
+                <ul className="flex flex-col">
                   {certifications.slice(0, 3).map((cert) => (
                     <li
                       key={cert.name}
@@ -258,13 +273,14 @@ export default function Home() {
                 </ul>
               </div>
 
-              <div>
+              <div className="reveal-item" style={{ "--i": 1 } as CSSProperties}>
                 <SectionHeading
                   label="LEADERSHIP & CTFS"
                   href="/ctfs"
                   linkLabel={`All ${ctfResults.length} CTF results`}
                 />
-                <div className="flex flex-col gap-4 border-t border-line/70 pt-3">
+                <div className="reveal-rule h-px w-full bg-line/70" />
+                <div className="flex flex-col gap-4 pt-3">
                   <div>
                     <p className="text-[14px] font-medium text-fg">
                       {leadership.title} · {leadership.org}

@@ -42,7 +42,7 @@ export function PageIntro({
             )}
           </div>
         </div>
-        <div className="mt-10 h-px w-full bg-line/70" />
+        <div className="reveal-rule mt-10 h-px w-full bg-line/70" />
       </Reveal>
     </section>
   );

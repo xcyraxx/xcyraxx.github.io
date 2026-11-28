@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -17,13 +18,16 @@ function Ring({
   r,
   dashed,
   opacity,
+  drawDelay,
 }: {
   cx: number;
   cy: number;
   r: number;
   dashed?: boolean;
   opacity?: number;
+  drawDelay?: number;
 }) {
+  const circumference = Math.ceil(2 * Math.PI * r);
   return (
     <circle
       cx={cx}
@@ -32,15 +36,21 @@ function Ring({
       fill="none"
       stroke="currentColor"
       strokeWidth="1"
-      opacity={opacity ?? 0.5}
+      opacity={opacity ?? 0.65}
       strokeDasharray={dashed ? "3 5" : undefined}
+      className={drawDelay !== undefined ? "geo-draw" : undefined}
+      style={
+        drawDelay !== undefined
+          ? ({ "--dash": circumference, "--d": drawDelay } as CSSProperties)
+          : undefined
+      }
     />
   );
 }
 
 function Crosshair({ x, y, size = 9 }: { x: number; y: number; size?: number }) {
   return (
-    <g stroke="currentColor" strokeWidth="1" opacity="0.65">
+    <g stroke="currentColor" strokeWidth="1" opacity="0.75">
       <line x1={x - size} y1={y} x2={x + size} y2={y} />
       <line x1={x} y1={y - size} x2={x} y2={y + size} />
       <circle cx={x} cy={y} r="1.6" fill="currentColor" stroke="none" />
@@ -53,9 +63,9 @@ function Dot({ x, y, accent }: { x: number; y: number; accent?: boolean }) {
     <circle
       cx={x}
       cy={y}
-      r="2.4"
+      r="2.6"
       fill={accent ? "var(--accent)" : "currentColor"}
-      opacity={accent ? 0.9 : 0.55}
+      opacity={accent ? 0.95 : 0.68}
     />
   );
 }
@@ -69,20 +79,58 @@ export function HeroArt({ className }: Common) {
       className={cn("h-auto", className)}
       aria-hidden="true"
     >
-      <g opacity="0.85">
-        <Ring cx={205} cy={198} r={150} />
-        <Ring cx={205} cy={198} r={128} dashed />
-        <Ring cx={282} cy={128} r={74} opacity={0.4} />
-        <Ring cx={120} cy={300} r={46} opacity={0.32} dashed />
+      <g opacity="0.92">
+        {/* Subtle orthogonal axes */}
+        <g stroke="currentColor" strokeWidth="0.85" opacity="0.32">
+          <line
+            x1="205"
+            y1="34"
+            x2="205"
+            y2="362"
+            className="geo-draw"
+            style={{ "--dash": 330, "--d": 1 } as CSSProperties}
+          />
+          <line
+            x1="42"
+            y1="198"
+            x2="368"
+            y2="198"
+            className="geo-draw"
+            style={{ "--dash": 330, "--d": 1.5 } as CSSProperties}
+          />
+        </g>
 
-        {/* One slow orbital element — transform-only, ~120s, reduced-motion safe */}
+        <Ring cx={205} cy={198} r={150} opacity={0.68} drawDelay={0.5} />
+        <Ring cx={205} cy={198} r={128} dashed opacity={0.55} />
+        <Ring cx={282} cy={128} r={74} opacity={0.52} drawDelay={2} />
+        <Ring cx={120} cy={300} r={46} opacity={0.44} dashed />
+
+        {/* Primary slow orbital ring — transform-only, 36s, reduced-motion safe */}
         <g
           className="geo-slow"
           style={{ transformBox: "view-box", transformOrigin: "205px 198px" }}
         >
-          <Ring cx={205} cy={198} r={100} dashed opacity={0.3} />
-          <circle cx="305" cy="198" r="2.2" fill="var(--accent)" opacity="0.85" />
+          <Ring cx={205} cy={198} r={100} dashed opacity={0.45} />
+          <circle cx="305" cy="198" r="2.6" fill="var(--accent)" opacity="0.95" />
           <Crosshair x={305} y={198} size={6} />
+        </g>
+
+        {/* Secondary inner counter-orbit — transform-only, 54s */}
+        <g
+          className="geo-slow-reverse"
+          style={{ transformBox: "view-box", transformOrigin: "205px 198px" }}
+        >
+          <circle
+            cx={205}
+            cy={198}
+            r={64}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1"
+            opacity={0.38}
+            strokeDasharray="10 18 3 18"
+          />
+          <circle cx="141" cy="198" r="2.1" fill="currentColor" opacity="0.65" />
         </g>
 
         {/* diagonals */}
@@ -93,7 +141,9 @@ export function HeroArt({ className }: Common) {
           y2="238"
           stroke="currentColor"
           strokeWidth="1"
-          opacity="0.4"
+          opacity="0.52"
+          className="geo-draw"
+          style={{ "--dash": 130, "--d": 2.4 } as CSSProperties}
         />
         <line
           x1="330"
@@ -102,7 +152,9 @@ export function HeroArt({ className }: Common) {
           y2="40"
           stroke="currentColor"
           strokeWidth="1"
-          opacity="0.5"
+          opacity="0.58"
+          className="geo-draw"
+          style={{ "--dash": 50, "--d": 2.8 } as CSSProperties}
         />
 
         {/* crosshairs */}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { PageIntro } from "@/components/page-intro";
 import { Reveal } from "@/components/reveal";
@@ -49,10 +50,11 @@ export default function ExperiencePage() {
       <section className="mx-auto w-full max-w-6xl px-5 py-12 sm:px-8">
         <Reveal>
           <ol className="max-w-2xl">
-            {experience.map((role) => (
+            {experience.map((role, i) => (
               <li
                 key={role.company}
-                className="relative border-l border-line/70 pb-12 pl-8 last:pb-0"
+                className="reveal-item relative border-l border-line/70 pb-12 pl-8 last:pb-0"
+                style={{ "--i": i } as CSSProperties}
               >
                 <span className="absolute left-0 top-1.5 h-2.5 w-2.5 -translate-x-1/2 rounded-full border border-accent bg-bg" />
                 <span className="font-mono text-[11px] text-fg2">
@@ -128,7 +130,8 @@ export default function ExperiencePage() {
       {/* Technical Skills */}
       <section className="mx-auto w-full max-w-6xl px-5 py-12 sm:px-8">
         <Reveal>
-          <div className="border-t border-line/70 pt-10">
+          <div className="reveal-rule h-px w-full bg-line/70" />
+          <div className="pt-10">
             <h2 className="font-mono text-[12px] uppercase tracking-[0.24em] text-fg2">
               Technical Skills
             </h2>
