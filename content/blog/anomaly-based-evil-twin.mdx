@@ -1,0 +1,72 @@
+---
+title: "Passive Zero-Trust Evil Twin detection: modeling 802.11 behavior with Isolation Forest"
+description: "Design and evaluation notes from AirSentinel: extracting 45 management-frame features over sliding windows, separating legitimate RF noise from rogue APs across 30,368 windows, and benchmarking on Raspberry Pi 5."
+category: Research
+tags: ["research", "wifi", "802.11", "isolation-forest", "zero-trust", "airsentinel"]
+draft: false
+date: "2026-04-04"
+---
+
+Evil Twin access points break identity-based wireless defenses because IEEE 802.11 beacon and probe response frames broadcast SSID and BSSID unauthenticated. Any radio can copy a legitimate network name, match its encryption flags, and clone its MAC address.
+
+Supervised Wi-Fi intrusion detectors trained on labeled datasets such as AWID2 frequently report accuracies above 99% offline, yet their generalization drops when moved across physical spaces with different access point densities, interference profiles, and hardware stacks. They also require representative malicious captures before deployment.
+
+In AirSentinel, we inverted the detection boundary. Instead of matching attack signatures or training a binary classifier on labeled rogue frames, the system captures only passive management frames, learns the baseline behavior of legitimate access points with an unsupervised Isolation Forest, and gates alerts behind a stateful Zero-Trust confirmation engine.
+
+## Passive capture and multi-window features
+
+AirSentinel runs a USB Wi-Fi adapter in monitor mode and reads only 802.11 beacon and probe response frames. It never associates with an access point, sends probe requests, injects packets, or inspects client data traffic.
+
+Observed packets are grouped by BSSID across three sliding windows (`30s`, `120s`, and `300s`), evaluated every `20` seconds against a `300`-second rolling memory buffer. An observation window enters scoring only once it holds at least `5` management frames (`|WB(t, Δ)| ≥ 5`), preventing sparse single-beacon spikes from triggering evaluation.
+
+From each window, the pipeline extracts `45` features spanning three layers:
+
+- **Physical:** `rssi_mean`, `rssi_std`, `rssi_range`, `rssi_sudden_change_max`, `rssi_sudden_change_mean`, and `signal_stability` to catch abrupt transmit-power shifts or unstable multipath behavior.
+- **Data Link:** `beacon_count`, `beacon_timing_irregularity`, `time_since_first_seen`, `disappearance_count`, `locally_administered_mac`, and `channel_changes` to surface transient software AP emulation and MAC spoofing.
+- **Network Logic:** `ssid_bssid_count`, `same_ssid_different_channels`, `encryption_numeric`, `encryption_changed`, `vendor_is_common`, and `vendor_mismatch` to detect SSID shadowing and configuration drift.
+
+A normalized `18`-dimensional subset capturing signal dynamics, timing, and topology feeds the Isolation Forest (`500` trees, subsample size `ψ = 1024`, `max_features = 0.7`, `contamination = 0.15`). During training, the model sees exclusively legitimate access point windows (`label 0`), never malicious examples.
+
+## What happened in dense RF environments
+
+To test how well legitimate-only training separates rogue APs under realistic conditions, we collected `30,368` labeled observation windows across residential low-density Wi-Fi, high-density public spaces (university campuses and shopping malls), and a combined cross-environment benchmark. An independent second dataset was held out for threshold (`τ`) F1 optimization and evaluation.
+
+```text
+Scenario            Accuracy   AUC     Recall   Precision   F1
+Cross-Environment   98.49%     0.996   0.99     0.97        0.98
+Dense Environment   99.45%     0.998   0.98     0.81        0.88
+```
+
+The numbers exposed an immediate engineering tradeoff. On the combined cross-environment benchmark, raw Isolation Forest scoring separated rogue windows cleanly (`0.996` AUC, `0.99` recall, `0.97` precision). In dense public environments, however, AUC stayed at `0.998` and recall held at `0.98`, while **precision dropped to `0.81`**.
+
+Overlapping broadcasts, dynamic channel contention, and multipath fading in crowded spaces push legitimate access points into borderline anomaly scores for brief periods. Relying on a single threshold `SB > τ` would have produced too many transient alerts on a real campus network.
+
+## Layered Zero-Trust confirmation
+
+Rather than tuning the statistical model until recall suffered, we decoupled anomaly scoring from alert escalation. Above the Isolation Forest sits a stateful Zero-Trust engine tracking each BSSID through four states:
+
+```text
+UNVERIFIED -> MONITORING -> SUSPICIOUS -> THREAT
+```
+
+An access point starts in `UNVERIFIED` until it accumulates enough frames for scoring (`MONITORING`). When `SB > τ`, a consecutive anomaly counter `n_consec` increments and the AP moves to `SUSPICIOUS`. Raising `THREAT` requires `n_consec ≥ k` (`k = 2` consecutive anomalous windows) or an explicit identity-consistency failure such as vendor OUI mismatch, locally administered MAC usage, or encryption deviation when multiple BSSIDs shadow the same SSID. If a transient RF spike clears on the next window, `n_consec` resets to zero.
+
+One limitation remains open in the current benchmarks: the metrics in the table above isolate the raw Isolation Forest scoring layer and cross-method comparisons. A dedicated component-wise ablation measuring exact precision gains from `k = 2` confirmation and shadowing rules across additional labeled runs is still pending.
+
+## Embedded latency on Raspberry Pi 5
+
+Because Isolation Forest subsamples a fixed `ψ = 1024` points per tree, per-window inference runs in bounded `O(t log ψ)` time independent of total dataset size. We benchmarked `1,000` consecutive inferences on both a Raspberry Pi 5 (`8 GB` RAM, quad-core ARM Cortex-A76) and a Ryzen 7 laptop:
+
+```text
+Platform         Avg Latency   Throughput       Global CPU   Memory (RSS)
+Raspberry Pi 5   13.55 ms      73.78 inf/sec    25.1%        140 MB (54 °C)
+Ryzen 7 Laptop    5.95 ms     173.00 inf/sec     6-7%        159 MB
+```
+
+At `13.55 ms` per evaluation against a `20`-second observation cadence, the embedded monitor operates comfortably within real-time edge constraints without touching the access point firmware or network controller.
+
+## Engineering conclusions
+
+- **Model normal behavior, verify over time:** Unsupervised training on legitimate AP frames avoids closed-world assumptions around labeled attack datasets, while multi-window aggregation (`30s` / `120s` / `300s`) captures timing and persistence traits that static SSID/MAC checks miss.
+- **Separate scoring from escalation:** Dense RF interference degrades raw statistical precision (`0.97` down to `0.81`). Treating an anomaly score as an unverified signal that must persist across `k = 2` windows or pair with identity-consistency drift keeps sensitivity high without flooding operators on transient noise.
+- **Keep monitoring passive and bounded:** Processing only beacon and probe response frames eliminates active RF disruption while keeping Raspberry Pi 5 memory (`140 MB`) and inference latency (`13.55 ms`) flat during continuous runs.

@@ -1,95 +1,90 @@
 "use client";
 
-import { motion, type Variants } from "framer-motion";
-import React from "react";
-
-/**
- * Fade-up animation wrapper.
- * Uses Intersection Observer internally via framer-motion's `whileInView`.
- * Keeps the animation subtle — opacity + slight Y-translate.
- */
-const fadeUpVariants: Variants = {
-  hidden: { opacity: 0, y: 24, filter: "blur(4px)" },
-  visible: {
-    opacity: 1,
-    y: 0,
-    filter: "blur(0px)",
-    transition: { duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] },
-  },
-};
-
-interface RevealProps {
-  children: React.ReactNode;
-  className?: string;
-  delay?: number;
-  once?: boolean;
-}
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
 export function Reveal({
   children,
   className,
   delay = 0,
-  once = true,
-}: RevealProps) {
-  return (
-    <motion.div
-      variants={fadeUpVariants}
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once, margin: "-60px" }}
-      transition={{ delay }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
-/**
- * Stagger container — wraps children and staggers their reveal.
- */
-const staggerContainer: Variants = {
-  hidden: {},
-  visible: {
-    transition: {
-      staggerChildren: 0.08,
-      delayChildren: 0.1,
-    },
-  },
-};
-
-interface StaggerProps {
-  children: React.ReactNode;
-  className?: string;
-}
-
-export function StaggerContainer({ children, className }: StaggerProps) {
-  return (
-    <motion.div
-      variants={staggerContainer}
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, margin: "-40px" }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
-/**
- * Individual stagger child — use inside StaggerContainer.
- */
-export function StaggerItem({
-  children,
-  className,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   className?: string;
+  delay?: number;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    let done = false;
+    let rafId = 0;
+
+    const reveal = () => {
+      if (done) return;
+      done = true;
+      setVisible(true);
+      obs?.disconnect();
+      window.removeEventListener("scroll", scheduleCheck);
+      window.removeEventListener("resize", scheduleCheck);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+
+    const checkPosition = () => {
+      rafId = 0;
+      if (done) return;
+      const rect = el.getBoundingClientRect();
+      // Reveal if in viewport OR already scrolled past above the viewport.
+      if (rect.top <= window.innerHeight - 16) {
+        reveal();
+      }
+    };
+
+    const scheduleCheck = () => {
+      if (done || rafId) return;
+      rafId = window.requestAnimationFrame(checkPosition);
+    };
+
+    let obs: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== "undefined") {
+      obs = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              reveal();
+              break;
+            }
+          }
+        },
+        { threshold: 0.01, rootMargin: "0px 0px -16px 0px" }
+      );
+      obs.observe(el);
+    } else {
+      scheduleCheck();
+    }
+
+    // Immediate position check + scroll fallback so fast jumps never leave sections hidden.
+    scheduleCheck();
+    window.addEventListener("scroll", scheduleCheck, { passive: true });
+    window.addEventListener("resize", scheduleCheck, { passive: true });
+
+    return () => {
+      obs?.disconnect();
+      window.removeEventListener("scroll", scheduleCheck);
+      window.removeEventListener("resize", scheduleCheck);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
+
   return (
-    <motion.div variants={fadeUpVariants} className={className}>
+    <div
+      ref={ref}
+      className={cn("reveal", visible && "is-visible", className)}
+      style={delay ? { transitionDelay: `${delay}ms` } : undefined}
+    >
       {children}
-    </motion.div>
+    </div>
   );
 }
