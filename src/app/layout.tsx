@@ -25,8 +25,8 @@ const plexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
-    default: `${site.name} — Adil Jaffer Mohamed`,
-    template: `%s · ${site.name}`,
+    default: site.fullName,
+    template: `%s · ${site.fullName}`,
   },
   description: site.description,
   keywords: [
@@ -41,21 +41,21 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: site.url,
-    siteName: site.name,
-    title: `${site.name} — Adil Jaffer Mohamed`,
+    siteName: site.fullName,
+    title: site.fullName,
     description: site.description,
     images: [
       {
         url: "/og.png",
         width: 1200,
         height: 630,
-        alt: `${site.name} — Adil Jaffer Mohamed`,
+        alt: site.fullName,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: `${site.name} — Adil Jaffer Mohamed`,
+    title: site.fullName,
     description: site.description,
     images: ["/og.png"],
   },
