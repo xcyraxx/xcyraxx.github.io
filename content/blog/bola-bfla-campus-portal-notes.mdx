@@ -7,26 +7,24 @@ draft: false
 date: "2026-11-28"
 ---
 
-> **Disclosure scope.** Target domains, internal route paths, cloud identifiers, and personal records are redacted pending vendor remediation. Everything here was tested read-only on an authorized student account, and no data was changed or kept.
+> Disclosure scope: target domains, internal route paths, cloud identifiers, and personal records are redacted pending vendor remediation. Everything here was tested read-only on an authorized student account, and no data was changed or kept.
 
-I was poking around our campus portal's API traffic in Burp when an exam-report request looked off. The portal logs you in and hands out an `HS512` JWT via `Authorization: Bearer <token>`, which is pretty standard, except the transcript endpoint was still taking a numeric `studentId` right in the URL:
+I was poking around our campus portal's API traffic in Burp when an exam-report request looked off. The portal logs you in and hands out an `HS512` JWT via `Authorization: Bearer <token>`, which is standard enough, except the transcript endpoint still took a numeric `studentId` in the URL:
 
 ```http
 GET /api/v1/exam-report/transcript?studentId=<TARGET_ID> HTTP/1.1
 Authorization: Bearer <STUDENT_JWT>
 ```
 
-Seeing a client-supplied ID next to a signed Bearer token is always a bit suspicious. The backend already knows who I am from the JWT, so either it compares `studentId` against the token's subject claim, or it just grabs the query param straight out of the URL and ignores the token's identity.
+Seeing a client-supplied ID next to a signed Bearer token is suspicious. Since the backend already knows who I am from the JWT, it either compares `studentId` against the token's subject claim or grabs the query param straight out of the URL and ignores the token's identity.
 
-I bumped `studentId` up by one under the same student session and sent it again. The server came back with `200 OK` and someone else's full semester mark sheet, internal assessment breakdown, backlog history, CGPA, and profile photo URL. So the JWT signature check was working fine, authentication wasn't the issue, object-level authorization just wasn't there.
+I bumped `studentId` up by one under the same student session and sent it again. The server came back with `200 OK` and someone else's full semester mark sheet, internal assessment breakdown, backlog history, CGPA, and profile photo URL. The JWT signature check worked fine; the endpoint simply skipped checking object ownership.
 
 ## Testing sibling endpoints for object-level checks
 
-That confirmed at least one controller trusted a query param over the session token. The obvious next question was whether this was a one-off legacy endpoint or a pattern across the whole API.
+Once I knew one controller trusted a query param over the session token, I checked the nearby exam and fee routes. Turns out it was everywhere. A registration-details endpoint taking an `id` query param dumped a JSON object with over sixty fields per student: home address, date of birth, parent name, admission info, and personal phone numbers. Because the IDs were sequential, you could walk straight through records with one basic student token.
 
-Looking through the nearby exam and fee routes, turns out it was everywhere. A registration-details endpoint taking an `id` query param dumped a JSON object with over sixty fields per student: home address, date of birth, parent name, admission info, and personal phone numbers. Because the IDs were sequential, you could walk straight through records with one basic student token.
-
-Both handlers made the same mistake. Instead of pulling the user's ID from the verified JWT payload, they trusted whatever primary key came in through the query string. Either drop `studentId` and `id` from student-facing endpoints completely, or check `record.ownerId === jwt.sub` before sending anything back.
+Both handlers trusted whatever primary key came in through the query string instead of reading the user's ID from the verified JWT payload. Either drop `studentId` and `id` from student-facing endpoints, or check `record.ownerId === jwt.sub` before sending anything back.
 
 ## Role-level authorization gaps on collection routes
 
@@ -38,9 +36,9 @@ Authorization: Bearer <STUDENT_JWT>
 -> 200 OK (763 student records returned)
 ```
 
-Two faculty valuation routes did pretty much the same thing, handing 88 staff profiles, internal staff codes, and direct mobile numbers back to a student Bearer token.
+Two faculty valuation routes did much the same thing, handing 88 staff profiles, internal staff codes, and direct mobile numbers back to a student Bearer token.
 
-This wasn't BOLA anymore, it was missing role enforcement (Broken Function Level Authorization). The auth middleware verified that the caller had a valid, unexpired JWT, and then stopped there without checking whether the token actually belonged to an `ADMIN` or `FACULTY` account. Putting deny-by-default role guards on the router, adding pagination, and stripping unused fields from the response fixes the bulk leak.
+Here the bug was Broken Function Level Authorization (missing role enforcement). The auth middleware verified that the caller had a valid, unexpired JWT and stopped there without checking whether the token belonged to an `ADMIN` or `FACULTY` account. Putting deny-by-default role guards on the router, adding pagination, and stripping unused fields from the response fixes the bulk leak.
 
 ## Client-exposed cloud configuration
 
@@ -51,16 +49,10 @@ POST /api/v1/storage/s3-config HTTP/1.1
 Authorization: Bearer <STUDENT_JWT>
 ```
 
-Hitting it with the same student JWT returned JSON with an active AWS IAM Access Key ID alongside the S3 bucket and region details. Unlike the student and staff endpoints, this isn't an ownership bug; a student browser shouldn't be receiving raw cloud config or IAM keys at all.
+Hitting it with the same student JWT returned JSON with an active AWS IAM Access Key ID alongside the S3 bucket and region details. A student browser should never receive raw cloud config or IAM keys at all.
 
 We stopped right at the JSON response and never tested the key against AWS APIs, so we don't know the exact IAM policy scope tied to it. Either way, shipping long-lived IAM credentials to client browsers bypasses backend authorization completely. The server should mint short-lived, object-scoped presigned URLs on demand, keep IAM creds off the wire, rotate the exposed key, and check CloudTrail logs for past activity.
 
-## Engineering conclusions
+## Takeaways
 
-Every issue we ran into here came from treating valid JWT authentication like it automatically covers authorization:
-
-- **Authentication vs. object ownership:** A valid `HS512` signature proves who sent the request, not that the caller owns the `studentId` or `id` in the query string.
-- **Authentication vs. role enforcement:** Admin batch queries and staff directories relied on frontend route hiding instead of server-side role checks, leaving 763 student records and 88 staff profiles open to any logged-in student.
-- **Secret boundaries:** Returning S3 configuration and IAM keys over an authenticated route leaks backend trust boundaries straight to the browser.
-
-We put all of this together with read-only evidence and documented it for coordinated remediation with the college and the platform vendor.
+Every bug here came from treating a valid `HS512` JWT signature as if it covered authorization too. The backend verified who sent the request, then accepted `studentId` and `id` query parameters without checking ownership, skipped server-side role guards on admin batch routes and staff directories (leaving 763 student records and 88 staff profiles open to any logged-in student), and returned S3 configuration and IAM keys straight to the browser. We put all of this together with read-only evidence and documented it for coordinated remediation with the college and the platform vendor.
