@@ -22,8 +22,8 @@ export default function AboutPage() {
     <>
       <PageIntro
         label="ABOUT"
-        title="Offensive security, tooling, and community."
-        lede="I test web and Android applications, build small tools to speed up repeatable checks, and report issues with clear reproduction steps and fixes."
+        title="Offensive security and custom tooling."
+        lede="I test web and Android apps manually and build small tools to speed up repeatable checks."
         art="hero"
       />
 
@@ -31,17 +31,17 @@ export default function AboutPage() {
         <Reveal>
           <div className="flex max-w-2xl flex-col gap-4 text-[15px] leading-relaxed text-fg2">
             <p>
-              Most of my practical experience comes from testing live web and
-              mobile targets during internships, competing in CTFs, and building
-              focused tools. I prefer
-              reproducible proofs and direct remediation guidance over noisy
-              scanner output.
+              Most of what I know comes from testing live web and mobile apps
+              during internships and playing CTFs. When I find a bug, I focus on
+              writing a clean proof of concept and specific fix steps an
+              engineer can act on right away.
             </p>
             <p className="text-fg">
-              My immediate focus is web, API, and Android VAPT. Longer term, I
-              am building toward adversary simulation and full-scope offensive
-              operations, connecting initial-access findings to credential
-              paths, lateral movement, and how defenders detect the chain.
+              Right now I work mostly on web, API, and Android VAPT. Longer
+              term, I am working toward adversary simulation and full-scope
+              offensive operations, tracing how an initial foothold reaches
+              credentials and lateral movement and seeing what defenders detect
+              along the way.
             </p>
           </div>
         </Reveal>
@@ -53,10 +53,10 @@ export default function AboutPage() {
               Competitive Security
             </h2>
             <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-fg">
-              Founding member of Team b33tro0t, the academic CTF team of
-              Rajadhani Institute of Engineering and Technology, competing across{" "}
-              {ctfResults.length} recorded offline and online events (
-              {firstPlaces.length} first-place finishes) in web exploitation,
+              I am a founding member of Team b33tro0t, the CTF team at
+              Rajadhani Institute of Engineering and Technology. Across{" "}
+              {ctfResults.length} recorded offline and online events, we have{" "}
+              {firstPlaces.length} first-place finishes in web exploitation,
               API security, reverse engineering, and forensics.
             </p>
             <Link
