@@ -77,6 +77,15 @@ export default function RootLayout({
     >
       <head>
         <script
+          async
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-WFRM4HFW"
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date());`,
+          }}
+        />
+        <script
           dangerouslySetInnerHTML={{
             __html: `${themeInitScript}${preloaderInitScript}`,
           }}
