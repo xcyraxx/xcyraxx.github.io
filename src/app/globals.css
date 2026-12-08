@@ -134,13 +134,34 @@ html.theme-transition *::after {
 }
 
 /* ------------------------------------------------------------------ */
-/* Hero entrance — CSS-only, runs before hydration, opacity/transform  */
-/* only. One intentional reveal on load.                               */
+/* Preloader & Hero entrance — CSS-only, opacity/transform only.       */
+/* Held until preloader begins revealing so text eases in cleanly.     */
 /* ------------------------------------------------------------------ */
+.preloader-overlay {
+  transform: translate3d(0, 0, 0);
+  transition: transform 760ms var(--ease-out);
+  will-change: transform;
+}
+
+.preloader-overlay.is-revealing {
+  transform: translate3d(0, -100%, 0);
+  pointer-events: none;
+}
+
+html[data-preloader="active"] {
+  overflow: hidden;
+}
+
+html[data-preloader="active"] .animate-rise,
+html[data-preloader="active"] .geo-draw {
+  opacity: 0;
+  animation: none;
+}
+
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 18px, 0);
+    transform: translate3d(0, 16px, 0);
   }
   to {
     opacity: 1;
@@ -148,8 +169,8 @@ html.theme-transition *::after {
   }
 }
 .animate-rise {
-  animation: rise-in 560ms var(--ease-out) both;
-  animation-delay: calc(var(--d, 0) * 85ms);
+  animation: rise-in 700ms var(--ease-out) both;
+  animation-delay: calc(var(--d, 0) * 90ms);
 }
 
 /* SVG hairline stroke draw-in for Hero drafting reticle */
@@ -211,6 +232,9 @@ html.theme-transition *::after {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .preloader-overlay {
+    display: none !important;
   }
   .reveal,
   .reveal-item,

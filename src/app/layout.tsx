@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider, themeInitScript } from "@/components/theme-provider";
+import { Preloader, preloaderInitScript } from "@/components/preloader";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { site } from "@/lib/data/site";
@@ -72,16 +73,21 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${plexSans.variable} ${plexMono.variable} h-full antialiased`}
+      className={`dark ${plexSans.variable} ${plexMono.variable} h-full antialiased`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `${themeInitScript}${preloaderInitScript}`,
+          }}
+        />
         {/* Content stays visible if JavaScript never runs. */}
         <noscript>
-          <style>{`.reveal,.animate-rise{opacity:1!important;transform:none!important}`}</style>
+          <style>{`.reveal,.animate-rise{opacity:1!important;transform:none!important}.preloader-overlay{display:none!important}`}</style>
         </noscript>
       </head>
       <body className="flex min-h-dvh flex-col">
+        <Preloader />
         <a href="#main-content" className="skip-link">
           Skip to content
         </a>

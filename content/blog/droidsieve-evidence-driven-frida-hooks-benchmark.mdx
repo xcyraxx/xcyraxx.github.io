@@ -1,0 +1,93 @@
+---
+title: "Benchmarking DroidSieve: evidence-driven Frida hook selection vs. library presence"
+description: "Why hooking every bundled Android library creates noise, how DroidSieve separates library presence from invocation evidence, and what 110 static runs plus a WayDroid smoke test showed."
+category: Mobile Security
+tags: ["mobile-security", "android", "frida", "static-analysis", "droidsieve", "benchmark"]
+draft: false
+date: "2026-12-08"
+---
+
+> Repository: [github.com/xcyraxx/DroidSieve](https://github.com/xcyraxx/DroidSieve). All static benchmarks ran on Linux against downloaded open-source and deliberately vulnerable APKs, and the dynamic smoke test ran on a disposable WayDroid Android 13 image.
+
+When you start an Android assessment with a generic Frida bundle, it usually hooks every security-adjacent library it can find in the binary. OkHttp, Conscrypt, or `WebView` being present in a DEX file does not mean the application actually enforces certificate pinning or exposes a JavaScript bridge. Bundled SDKs bring along unused classes all the time, so presence-based hooking adds noise to your logs and gives you false confidence about what you are instrumenting.
+
+I built [DroidSieve](https://github.com/xcyraxx/DroidSieve) to run offline APK triage without an emulator or running Frida server, and to generate a `hooks.js` file containing only the templates backed by static invocation evidence. Then I built an independent benchmark harness to test two things: whether invocation filtering removes false positives without missing real hooks, and how fast fresh-process scans run across real APKs.
+
+## Presence vs. invocation evidence
+
+DroidSieve separates three levels of evidence:
+
+1. Library presence: a class is bundled or referenced in the binary.
+2. Invocation evidence: application code calls a supported security API.
+3. Confirmed runtime behavior: the hooked path actually executes on a device.
+
+Only invocation evidence triggers a Frida template. If an app bundles `okhttp3.CertificatePinner` or defines a `network_security_config.xml` pin-set without calling the pinner from non-OkHttp code, DroidSieve reports the indicator in `report.json` and `report.md` but leaves `okhttp_certificate_pinner.js` out of `hooks.js`. The same rule applies to Conscrypt `TrustManagerImpl` (`verifyChain` or `checkTrustedRecursive`) and `WebView.addJavascriptInterface()`.
+
+By default, generated hooks also run in observation-only mode (`enableBypass: false` and `redactSensitiveArgs: true`), so you see what fires before mutating return values.
+
+## Controlled evidence-selection benchmark
+
+To measure template selection accuracy, `benchmarks/evaluate.py` builds 14 synthetic APKs with an independently defined ground truth in `benchmarks/ground_truth.json`. Each APK is evaluated against all 3 supported templates, giving 42 APK-template pairs.
+
+I compared DroidSieve against a naive baseline (`benchmarks/baseline.py`) that scans DEX string pools for library descriptors and `addJavascriptInterface` strings, representing the standard "if the library is present, hook it" approach.
+
+![DroidSieve vs library-presence baseline selection metrics](/images/blog/droidsieve/selection_metrics.png)
+
+```text
+Metric                         DroidSieve   Presence Baseline
+True positives                 7            7
+False positives                0            5
+True negatives                 35           30
+False negatives                0            0
+Precision                      1.000        0.583
+Recall                         1.000        1.000
+F1                             1.000        0.737
+False-positive rate            0.000        0.143
+Unnecessary templates          0            5
+```
+
+All five false positives from the baseline were presence-without-invocation cases: OkHttp `CertificatePinner` bundled without calls, `WebView` referenced without `addJavascriptInterface()`, Conscrypt `TrustManagerImpl` present without invocation, JavaScript enabled without a bridge, and a platform `pin-set` paired with an unused OkHttp class. DroidSieve selected zero templates in all five cases and still caught the expected templates in the multi-DEX duplicate-evidence case without emitting duplicate hooks.
+
+## Performance across 11 real-world APKs
+
+Accuracy on synthetic fixtures only tells half the story if the analyzer chokes on real DEX files. `benchmarks/benchmark.py` runs `analyze_apk()` in a fresh Python process per iteration so peak resident memory (`ru_maxrss`) reflects a single scan cleanly. Each APK gets 2 discarded warm-up runs followed by 10 measured runs after SHA-256 verification.
+
+The dataset mixes deliberately vulnerable training apps (InsecureShop, AndroGoat, InsecureBankv2), OWASP MASTG crackmes and samples (UnCrackable Level 1 to 3, r2pay, HelloWorld JNI, Xamarin certificate pinning), and two legitimate open-source apps (NewPipe 0.29.3 and AntennaPod 3.13.0). DIVA Android is marked `unavailable` in the results because upstream publishes source only.
+
+![APK size vs median analysis time](/images/blog/droidsieve/size_vs_time.png)
+
+| APK | Size (MiB) | DEX | Median (s) | Stdev (s) | Peak RSS (MiB) | Selected template |
+|---|---:|---:|---:|---:|---:|---|
+| UnCrackable 1 | 0.06 | 1 | 0.025 | 0.001 | 80 | none |
+| Xamarin pinning | 5.38 | 1 | 0.211 | 0.005 | 101 | none |
+| UnCrackable 2 | 0.86 | 1 | 0.936 | 0.008 | 164 | none |
+| r2pay | 4.09 | 1 | 1.219 | 0.009 | 184 | none |
+| UnCrackable 3 | 1.39 | 1 | 2.357 | 0.017 | 274 | none |
+| HelloWorld JNI | 1.42 | 1 | 2.449 | 0.026 | 283 | none |
+| InsecureShop | 4.53 | 1 | 7.643 | 0.043 | 671 | none |
+| InsecureBankv2 | 3.30 | 1 | 7.997 | 0.059 | 667 | `webview_bridge.js` |
+| AntennaPod | 15.82 | 1 | 12.135 | 0.095 | 970 | none |
+| AndroGoat | 6.77 | 2 | 12.679 | 0.109 | 1,027 | `okhttp_certificate_pinner.js` |
+| NewPipe | 16.19 | 3 | 19.258 | 0.187 | 1,461 | `webview_bridge.js` |
+
+Across all 110 measured runs (668.91 s of analysis time, 1,000.43 s total wall-clock time), no run failed, timed out, or produced nondeterministic template selections.
+
+![Peak RSS memory per APK](/images/blog/droidsieve/peak_memory_per_app.png)
+
+Two patterns stand out in the numbers. First, raw APK size is a poor predictor of scan time. Xamarin pinning is 5.38 MiB and finished in 0.211 s, whereas InsecureShop is smaller at 4.53 MiB and took 7.643 s. Most of the Xamarin binary is native/managed payload rather than Dalvik code, while InsecureShop has far more DEX strings and classes for Androguard to walk. Second, memory climbs quickly on multi-DEX workloads: NewPipe hit 1,461 MiB peak RSS across 3 DEX files.
+
+## What happened in the dynamic smoke test
+
+Static selection proves that DroidSieve picks templates consistently, but it does not prove a generated script loads cleanly or fires at runtime. I wrote `benchmarks/dynamic.py` to test generated bundles on WayDroid (Android 13, SDK 33) with `frida-server` 17.25.2 and a transparent host `CONNECT` proxy.
+
+On AndroGoat, NewPipe, and InsecureBankv2, all three generated hook bundles installed cleanly with zero warnings or errors, and none triggered during the short automated flows.
+
+For NewPipe and InsecureBankv2, the short monkey flow simply never opened a screen that invoked the `WebView` JavaScript bridge. AndroGoat was more revealing. Navigating to its OkHttp3 pinning screen produced a `CONNECT owasp.org:443` request and threw a real `SSLPeerUnverifiedException: Certificate pinning failure!` at `TrafficActivity.kt:90`, confirming the pinning path ran. Yet the `okhttp_certificate_pinner.js` hook never fired.
+
+A control hook on `java.lang.StringBuilder.append` fired 1,237 times in a separate spawn of the same app, and prepending `Java.deoptimizeEverything()` in a diagnostic run did not change the OkHttp result. That points to a method-specific ART optimization, inlining, or classloader timing gap rather than a broken Frida session or wrong static evidence. Keeping dynamic validation separate from static selection metrics makes that gap obvious instead of hiding it.
+
+## Takeaway
+
+DroidSieve does not replace JADX, MobSF, or manual reversing. It gives you a fast, reproducible triage pass before you attach Frida, and keeps unused hooks out of `hooks.js` when a library is only sitting in the binary.
+
+The full benchmark harness, dataset manifest (`benchmarks/dataset.json`), controlled fixtures, and raw CSV/JSON outputs are in the [DroidSieve repository](https://github.com/xcyraxx/DroidSieve).

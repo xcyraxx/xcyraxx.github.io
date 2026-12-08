@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { BlogArt, HeroArt } from "@/components/geo-art";
 import { Reveal } from "@/components/reveal";
 import { cn } from "@/lib/utils";
@@ -21,20 +21,36 @@ export function PageIntro({
       <Reveal>
         <div className="grid items-end gap-8 md:grid-cols-[1fr_220px]">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-accent">
+            <p
+              className="animate-rise font-mono text-[11px] uppercase tracking-[0.22em] text-accent"
+              style={{ "--d": 0 } as CSSProperties}
+            >
               {label}
             </p>
-            <h1 className="mt-4 max-w-3xl text-3xl font-semibold leading-tight tracking-tight text-fg sm:text-4xl">
+            <h1
+              className="animate-rise mt-4 max-w-3xl text-3xl font-semibold leading-tight tracking-tight text-fg sm:text-4xl"
+              style={{ "--d": 1 } as CSSProperties}
+            >
               {title}
             </h1>
             {lede && (
-              <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-fg2">
+              <p
+                className="animate-rise mt-4 max-w-2xl text-[15px] leading-relaxed text-fg2"
+                style={{ "--d": 2 } as CSSProperties}
+              >
                 {lede}
               </p>
             )}
-            {children}
+            {children && (
+              <div
+                className="animate-rise"
+                style={{ "--d": lede ? 3 : 2 } as CSSProperties}
+              >
+                {children}
+              </div>
+            )}
           </div>
-          <div className="hidden md:block">
+          <div className="animate-rise hidden md:block" style={{ "--d": 2 } as CSSProperties}>
             {art === "hero" ? (
               <HeroArt className="ml-auto w-44 text-muted" />
             ) : (
