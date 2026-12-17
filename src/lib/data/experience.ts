@@ -44,6 +44,7 @@ export const experience: Role[] = [
 export type Certification = { name: string; year: string };
 
 export const certifications: Certification[] = [
+  { name: "TryHackMe Junior Penetration Tester (PT1)", year: "2026" },
   { name: "EC-Council CPENT v2 AI", year: "2026" },
   { name: "CWL Certified Cyber Security Analyst (C3SA)", year: "2026" },
   { name: "ThunderCipher TC-VAPT", year: "2026" },
