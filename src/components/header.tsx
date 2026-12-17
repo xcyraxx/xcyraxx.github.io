@@ -78,8 +78,8 @@ export function Header() {
           className="group flex items-center gap-2.5"
           aria-label="XCYRAXX home"
         >
-          <LogoMark className="h-5 w-5 transition-transform duration-500 ease-[var(--ease-out)] group-hover:rotate-90" />
-          <span className="font-mono text-[13px] font-medium tracking-[0.28em]">
+          <LogoMark className="h-7 w-7 transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-110" />
+          <span className="font-brand text-[21px] leading-none tracking-[0.14em] sm:text-[22px]">
             {site.name}
           </span>
         </Link>

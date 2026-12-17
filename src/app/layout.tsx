@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { IBM_Plex_Mono, IBM_Plex_Sans, Iceland } from "next/font/google";
 import "./globals.css";
-import { ThemeProvider, themeInitScript } from "@/components/theme-provider";
-import { Preloader, preloaderInitScript } from "@/components/preloader";
+import { ThemeProvider } from "@/components/theme-provider";
+import { Preloader } from "@/components/preloader";
+import { preloaderInitScript, themeInitScript } from "@/lib/init-scripts";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { site } from "@/lib/data/site";
@@ -20,6 +21,13 @@ const plexMono = IBM_Plex_Mono({
   subsets: ["latin"],
   style: ["normal"],
   weight: ["400", "500"],
+  display: "swap",
+});
+
+const brandFont = Iceland({
+  variable: "--font-iceland",
+  subsets: ["latin"],
+  weight: "400",
   display: "swap",
 });
 
@@ -73,7 +81,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`dark ${plexSans.variable} ${plexMono.variable} h-full antialiased`}
+      className={`dark ${plexSans.variable} ${plexMono.variable} ${brandFont.variable} h-full antialiased`}
     >
       <head>
         <script

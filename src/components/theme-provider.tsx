@@ -9,9 +9,11 @@ import {
   type ReactNode,
 } from "react";
 
+import { THEME_STORAGE_KEY } from "@/lib/init-scripts";
+
 export type Theme = "light" | "dark";
 
-const STORAGE_KEY = "xcyraxx-theme";
+const STORAGE_KEY = THEME_STORAGE_KEY;
 const THEME_EVENT = "xcyraxx-theme-change";
 
 type ThemeContextValue = {
@@ -20,14 +22,11 @@ type ThemeContextValue = {
 };
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: "light",
+  theme: "dark",
   toggle: () => {},
 });
 
 export const useTheme = () => useContext(ThemeContext);
-
-/** Inline script that sets the theme class before first paint (avoids flash). */
-export const themeInitScript = `(function(){try{var t=localStorage.getItem('${STORAGE_KEY}');var d=t!=='light';document.documentElement.classList.toggle('dark',d);}catch(e){document.documentElement.classList.add('dark');}})();`;
 
 function subscribe(callback: () => void) {
   window.addEventListener(THEME_EVENT, callback);

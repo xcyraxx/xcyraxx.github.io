@@ -17,8 +17,8 @@ export function Footer() {
               className="inline-flex items-center gap-2.5"
               aria-label="XCYRAXX home"
             >
-              <LogoMark className="h-4 w-4" />
-              <span className="font-mono text-[12px] font-medium tracking-[0.28em]">
+              <LogoMark className="h-6 w-6" />
+              <span className="font-brand text-[19px] leading-none tracking-[0.14em]">
                 {site.name}
               </span>
             </Link>

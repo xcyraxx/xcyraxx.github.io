@@ -3,9 +3,6 @@
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
-/** Runs before first paint so entrance animations wait for the preloader. */
-export const preloaderInitScript = `(function(){try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;document.documentElement.setAttribute('data-preloader','active');}catch(e){}})();`;
-
 const MIN_DISPLAY_MS = 1600;
 const MAX_WAIT_MS = 2600;
 const REVEAL_DURATION_MS = 760;

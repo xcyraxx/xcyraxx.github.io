@@ -39,6 +39,7 @@
 @theme inline {
   --font-sans: var(--font-plex-sans);
   --font-mono: var(--font-plex-mono);
+  --font-brand: var(--font-iceland);
 
   --color-bg: var(--background);
   --color-bg2: var(--background-2);
