@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { HeroArt } from "@/components/geo-art";
+import { HeroParticles } from "@/components/hero-particles";
 import { PostCard } from "@/components/blog/post-card";
 import { ProjectCard } from "@/components/project-card";
 import { Reveal } from "@/components/reveal";
@@ -137,7 +137,7 @@ export default function Home() {
             className="animate-rise hidden md:block"
             style={{ animationDelay: "120ms" }}
           >
-            <HeroArt className="ml-auto w-[340px] text-fg2/70 dark:text-muted" />
+            <HeroParticles className="ml-auto" />
           </div>
         </div>
 
