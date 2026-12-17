@@ -44,6 +44,7 @@ export const experience: Role[] = [
 export type Certification = { name: string; year: string };
 
 export const certifications: Certification[] = [
+  { name: "CWL Cloud Security Fundamentals (CSF)", year: "2026" },
   { name: "TryHackMe Junior Penetration Tester (PT1)", year: "2026" },
   { name: "EC-Council CPENT v2 AI", year: "2026" },
   { name: "CWL Certified Cyber Security Analyst (C3SA)", year: "2026" },
@@ -77,43 +78,66 @@ export type SkillGroup = { group: string; items: string[] };
 
 export const skills: SkillGroup[] = [
   {
-    group: "Web & API Security",
+    group: "Web & API",
     items: [
-      "IDOR / BOLA",
-      "Authentication Bypass",
-      "SQL Injection",
+      "BOLA",
+      "BFLA",
+      "IDOR",
       "JWT",
+      "Authentication & Authorization Testing",
+      "SQL Injection",
       "Business Logic Flaws",
       "Burp Suite",
-    ],
-  },
-  {
-    group: "Pentesting",
-    items: [
-      "Nmap",
-      "Metasploit",
       "SQLMap",
       "FFUF",
-      "Gobuster",
-      "Hydra",
-      "Hashcat",
     ],
   },
   {
-    group: "Mobile Security & RE",
-    items: ["Frida", "MobSF", "JADX", "Static Analysis", "Dynamic Analysis"],
-  },
-  {
-    group: "Programming",
-    items: ["Python", "C", "C#"],
-  },
-  {
-    group: "Hardware & Embedded",
+    group: "Active Directory & Windows",
     items: [
-      "Raspberry Pi Pico",
-      "USB HID",
-      "Embedded C",
-      "Firmware Development",
+      "Domain Enumeration",
+      "Kerberoasting",
+      "Pass-the-Hash",
+      "Pass-the-Ticket",
+      "Lateral Movement",
+      "Windows Privilege Escalation",
+      "Pivoting & Tunneling",
+    ],
+  },
+  {
+    group: "Red Team & Network",
+    items: ["Havoc", "Sliver", "Nmap", "Metasploit", "Hashcat", "Hydra"],
+  },
+  {
+    group: "Cloud",
+    items: [
+      "AWS / Azure / GCP Security",
+      "IAM Misconfigurations",
+      "Storage Misconfigurations",
+      "Cloud Logging",
+    ],
+  },
+  {
+    group: "Mobile & Reverse Engineering",
+    items: [
+      "Android Static & Dynamic Analysis",
+      "Frida",
+      "JADX",
+      "MobSF",
+    ],
+  },
+  {
+    group: "Development & Infrastructure",
+    items: [
+      "Python",
+      "C",
+      "C#",
+      "Jython",
+      "FastAPI",
+      "Linux",
+      "Docker",
+      "AWS EC2",
+      "Embedded Firmware",
     ],
   },
 ];
