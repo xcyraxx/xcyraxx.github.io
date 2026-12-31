@@ -1,0 +1,131 @@
+---
+title: "From a newsletter field to SSH in the CRTA lab (Part 1)"
+description: "Recon, open self-registration, PHP shell_exec() command injection in the newsletter form, and a password sitting in /etc/passwd's GECOS field."
+category: Web Security
+tags: ["crta", "web-security", "command-injection", "php", "initial-access", "lab-writeup"]
+draft: false
+date: "2026-12-31"
+---
+
+> Lab scope: this writeup documents the first part of a CRTA red team practice lab. Every host, account, credential, and IP range below is a lab artifact.
+
+The lab started with three network ranges in scope: the VPN range (`10.10.200.0/24`, with my box at `10.10.200.93`), an external range (`192.168.80.0/24`), and an internal range (`192.168.98.0/24`) that I could not route to directly from the VPN. Only the external range answered, and the first foothold came from a newsletter input field on a PHP storefront.
+
+| Range | Role |
+|---|---|
+| `10.10.200.0/24` | VPN range (attacker host at `10.10.200.93`) |
+| `192.168.80.0/24` | External range (directly reachable) |
+| `192.168.98.0/24` | Internal range (unreachable from VPN) |
+
+## Finding the web host
+
+An `nmap -sn` sweep across `192.168.80.0/24` returned one live host at `192.168.80.10`. Service detection found two open TCP ports:
+
+- `22/tcp`: OpenSSH 8.2p1 Ubuntu
+- `80/tcp`: Apache httpd 2.4.41 (Ubuntu)
+
+Port 80 served a login page titled "Cyber WareFare Labs" with a "Cyberwarops E-commerce" form. It asked for a username and password, included a "Remember me" checkbox, and linked straight to `registration.php` under the button.
+
+![Cyberwarops E-commerce login page](/images/blog/crta-part1/01_login_page.png)
+
+## Self-registration and a weird redirect chain
+
+The signup form at `registration.php` asked for a full name, email address, and password. It accepted all three with no approval step or email check, so I registered `redteam01` with `R3dTeam!2026` and a made-up email address. Submitting redirected straight back to `index.php`.
+
+![Registration page at registration.php](/images/blog/crta-part1/02_registration_page.png)
+
+Logging in with `curl` tripped me up briefly. After submitting valid credentials, `index.php` redirected to `dashboard1.php`, `dashboard1.php` bounced back to `index.php` once, and `index.php` sent me to `dashboard1.php` a second time. A browser hides that in a fraction of a second, while `curl` needed a cookie jar and redirect following enabled to land on the dashboard. When "Remember me" is checked, the login also sets an `id` cookie holding the username alongside `PHPSESSID`.
+
+The authenticated dashboard looked like a standard storefront template with a search bar, banners, product cards, and a newsletter box near the footer.
+
+![Authenticated dashboard for redteam01](/images/blog/crta-part1/05_dashboard1.png)
+
+The newsletter form posts to `dashboard1.php` with one field named `EMAIL`:
+
+```html
+<form method="POST" class="newsletter-inner">
+
+	<input name="EMAIL" placeholder="Your email address" required="" type="email">
+
+<button class="btn">Subscribe</button>
+</form>
+```
+
+Because `type="email"` and `required=""` only run in the browser, sending the POST directly bypasses them.
+
+## Command injection in the newsletter form
+
+I sent `EMAIL=test@example.com;id` to `dashboard1.php`. Line 393 of the response came back with an alert script followed immediately by the output of `id`:
+
+```html
+<script>alert("Thanks for subcribing ..!")</script>uid=33(www-data) gid=33(www-data) groups=33(www-data)
+```
+
+![Output of id rendered next to the newsletter form](/images/blog/crta-part1/09_cmd_injection_id.png)
+
+Testing operators showed how the backend executed the input. Both `;` (`test@example.com;id`) and `|` (`test@example.com|id`) returned `id` output. Using `&&` printed nothing, because the shell tried to run `test@example.com` as a command, failed, and stopped before running `id`.
+
+I pulled the handler through the injection first and then reread it over SSH with line numbers once I had a shell:
+
+```bash
+nl -ba /var/www/html/dashboard1.php | sed -n '431,437p'
+```
+
+```php
+   431		// username and password sent from form
+   432		echo '<script>alert("Thanks for subcribing ..!")</script>';
+   433		$id = $_POST['EMAIL'];
+   434
+   435		$output = shell_exec($id);
+   436
+   437		echo $output;
+```
+
+![Lines 431 to 437 of dashboard1.php showing direct shell_exec on POST EMAIL](/images/blog/crta-part1/25_vulnerable_source.png)
+
+There is no prefix command and no escaping at all. The raw `EMAIL` parameter goes straight into `shell_exec()`, and stdout is echoed back into the HTML body. That also explains why `&&` silently failed while `;` and `|` ran the second command. A quick grep across the webroot turned up two more copies of the same sink: `shell_exec` in `dashboard3.php` at line 451, and another in `os.php` at line 7 reading `$_GET['EMAIL']`.
+
+## Finding a password in /etc/passwd
+
+Since the handler echoed stdout straight onto the page, I sent `EMAIL=test@example.com;cat /etc/passwd`.
+
+![Full /etc/passwd output rendered under the newsletter form](/images/blog/crta-part1/10_cmd_injection_passwd.png)
+
+Most entries were standard Ubuntu system accounts, except for line 441 of the HTML response:
+
+```text
+privilege:x:1001:1001:Admin@962:/home/privilege:/bin/bash
+```
+
+The fifth colon-separated field in `/etc/passwd` is the GECOS field, normally used for a full name or department note. Here it contained `Admin@962`, and `/etc/passwd` is world-readable so `www-data` could read it without any escalation.
+
+## SSH access as privilege
+
+I tested `Admin@962` against SSH on port 22:
+
+```bash
+sshpass -p 'Admin@962' ssh -o StrictHostKeyChecking=no privilege@192.168.80.10 'id; hostname; ip -brief a; uname -a'
+```
+
+It logged straight in as `privilege` (`uid=1001`), which is in the `sudo` group (gid 27):
+
+```text
+uid=1001(privilege) gid=1001(privilege) groups=1001(privilege),27(sudo)
+ubuntu-virtual-machine
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+ens34            UNKNOWN        192.168.98.15/24
+ens32            UP             192.168.80.10/24
+Linux ubuntu-virtual-machine 5.15.0-67-generic #74~20.04.1-Ubuntu SMP Wed Feb 22 14:52:34 UTC 2023 x86_64 x86_64 x86_64 GNU/Linux
+```
+
+![SSH login as privilege showing sudo membership and both network interfaces](/images/blog/crta-part1/12_ssh_initial_access.png)
+
+The `ip -brief a` output gave away the next problem to look at. Along with `ens32` on the external `192.168.80.0/24` subnet, the host has a second interface (`ens34`) assigned `192.168.98.15/24`, sitting inside the internal range that the VPN could not reach directly. That interface is where Part 2 starts.
+
+## What needs fixing from this stage
+
+The newsletter handler should never touch a shell. Remove `shell_exec()` from `dashboard1.php`, `dashboard3.php`, and `os.php`, validate the address server-side with `filter_var($email, FILTER_VALIDATE_EMAIL)`, and pass it as data to a mail library or database insert. The `type="email"` attribute in the HTML only stops accidental typos in a browser.
+
+Open self-registration removed the only barrier in front of an authenticated RCE endpoint. Adding email verification, admin approval, or rate limiting closes off anonymous access to `dashboard1.php`.
+
+For the host itself, change `privilege`'s password, clear the GECOS field, and search the rest of the environment for credentials placed in account descriptions. Remove `sudo` membership if the account does not need it, and restrict SSH to key-based authentication or MFA. On the network side, a public-facing web server should not be dual-homed onto an internal segment without firewall rules blocking lateral traffic.
