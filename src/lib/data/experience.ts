@@ -11,13 +11,14 @@ export type Role = {
 export const experience: Role[] = [
   {
     company: "IrisWebX Global Technologies",
-    title: "DevOps Engineer",
+    title: "DevSecOps Engineer",
     period: "Dec 2026 – Present",
     points: [
-      "Run the production Linux server behind a multi-college learning platform, with a separate app and database for each college.",
+      "Run and secure the production Linux server behind a multi-college learning platform, keeping each college's app and database isolated.",
       "Deploy with Docker Compose and PM2 behind Nginx with automatic HTTPS, using locked-down containers (non-root, read-only, no extra privileges).",
-      "Host live video classes on self-hosted Jitsi with recording and signed, per-room access tickets.",
-      "Automate college setup, backups, health checks, and server hardening with shell scripts, and maintain PostgreSQL and SQLite databases and staging sites.",
+      "Test the platform's web apps and APIs for authentication, access control, and business logic flaws, and work through the fixes.",
+      "Host live video classes on self-hosted Jitsi, with signed, per-room access tickets that keep uninvited users out.",
+      "Automate college setup, backups, health checks, and server hardening with shell scripts, and maintain PostgreSQL and SQLite databases.",
     ],
   },
   {
@@ -157,6 +158,7 @@ export const skills: SkillGroup[] = [
       "Nginx",
       "PostgreSQL",
       "Shell Scripting",
+      "Container & Server Hardening",
       "AWS EC2",
       "Embedded Firmware",
     ],
