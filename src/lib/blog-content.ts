@@ -24,7 +24,7 @@ export const BLOG_CATEGORIES = [
   "Mobile Security",
   "Tools",
   "CTFs",
-  "Technical Notes",
+  "Lab Notes",
 ] as const;
 
 export function formatDate(iso: string): string {

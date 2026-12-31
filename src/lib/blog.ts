@@ -23,8 +23,9 @@ const CATEGORY_ALIASES: Record<string, string> = {
   tools: "Tools",
   ctfs: "CTFs",
   ctf: "CTFs",
-  "technical-notes": "Technical Notes",
-  notes: "Technical Notes",
+  "lab-notes": "Lab Notes",
+  lab: "Lab Notes",
+  notes: "Lab Notes",
 };
 
 function normalizeCategory(value: string): string {
