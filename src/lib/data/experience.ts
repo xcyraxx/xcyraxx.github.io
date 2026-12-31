@@ -41,6 +41,13 @@ export const experience: Role[] = [
   },
 ];
 
+export const independentResearch: string[] = [
+  "Responsibly disclosed three Android security issues that KeePassDX fixed and credited in v4.6.0–v4.6.1, including one rated High by the maintainers.",
+  "Bounty recipient, Hack ShaktiDB 2026 (IITM Pravartak), one of 11 among 87 reporting researchers.",
+  "Reported vulnerabilities in government web and mobile applications to CERT-In through its coordinated disclosure process.",
+  "Found broken access control in a campus portal using only a low-privileged student account: cross-account data access, missing role checks, and exposed cloud configuration.",
+];
+
 export type Certification = { name: string; year: string };
 
 export const certifications: Certification[] = [
@@ -65,11 +72,11 @@ export const leadership = {
   org: "ROOT RIET",
   period: "Mar 2026 – Present",
   summary:
-    "Built a 600+ member campus cybersecurity community and organized LUN4R CTF 2026, a national competition with 1,200+ teams and a ₹1,00,000 prize pool.",
+    "Built a 600+ member campus cybersecurity community and led LUN4R CTF 2026 (1,100+ participants, 500+ teams, ₹1,00,000 prize pool).",
   points: [
     "Built and led a student cybersecurity community of 600+ members through hands-on training and peer mentorship.",
     "Ran 10+ technical workshops on web exploitation, CTF strategy, and practical security testing.",
-    "Organized LUN4R CTF 2026, a national competition with 1,200+ teams and a ₹1,00,000 prize pool.",
+    "Led LUN4R CTF (₹1,00,000 prize): 12h qualifier (1,100+ participants, 500+ teams) and 24h onsite final.",
     "Designed competition challenges and deployed the CTF infrastructure.",
   ],
 };

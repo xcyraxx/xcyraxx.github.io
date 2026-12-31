@@ -7,6 +7,7 @@ import {
   certifications,
   education,
   experience,
+  independentResearch,
   skills,
 } from "@/lib/data/experience";
 import { site } from "@/lib/data/site";
@@ -83,6 +84,31 @@ export default function ExperiencePage() {
               </li>
             ))}
           </ol>
+        </Reveal>
+      </section>
+
+      {/* Independent Security Research */}
+      <section className="mx-auto w-full max-w-6xl px-5 py-12 sm:px-8">
+        <Reveal>
+          <div className="reveal-rule h-px w-full bg-line/70" />
+          <div className="pt-10">
+            <h2 className="font-mono text-[12px] uppercase tracking-[0.24em] text-fg2">
+              Independent Security Research
+            </h2>
+            <ul className="mt-5 flex max-w-3xl flex-col gap-3">
+              {independentResearch.map((item) => (
+                <li
+                  key={item}
+                  className="flex items-baseline gap-3 text-[14px] leading-relaxed text-fg2"
+                >
+                  <span aria-hidden="true" className="text-accent">
+                    —
+                  </span>
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
         </Reveal>
       </section>
 
