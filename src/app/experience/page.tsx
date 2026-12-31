@@ -15,11 +15,11 @@ import { site } from "@/lib/data/site";
 export const metadata: Metadata = {
   title: "Experience",
   description:
-    "Security internships, certifications, education, and technical skills across web, API, Android, and embedded hardware testing.",
+    "DevOps and security experience, certifications, education, and technical skills across web, API, Android, and embedded hardware testing.",
   openGraph: {
     title: "Experience · XCYRAXX",
     description:
-      "Security internships, certifications, education, and technical skills of Adil Jaffer Mohamed.",
+      "DevOps and security experience, certifications, education, and technical skills of Adil Jaffer Mohamed.",
   },
 };
 
@@ -29,7 +29,7 @@ export default function ExperiencePage() {
       <PageIntro
         label="EXPERIENCE"
         title="Work, certifications, and technical stack."
-        lede="Internships across application security, web penetration testing, and cybercrime triage, paired with formal certifications and tooling."
+        lede="DevOps engineering, plus internships across application security, web penetration testing, and cybercrime triage, paired with formal certifications and tooling."
       >
         <div className="mt-6">
           <a
